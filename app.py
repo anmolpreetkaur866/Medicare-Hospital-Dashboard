@@ -1,0 +1,1233 @@
+
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+
+# ==========================================
+# 1. PAGE CONFIGURATION
+# ==========================================
+
+st.set_page_config(
+    page_title="Medicare Hospital Dashboard",
+    page_icon="🏥",
+    layout="wide"
+)
+
+# ==========================================
+# 2. DESIGN / CSS
+# ==========================================
+
+st.markdown("""
+<style>
+
+.stApp {
+    background: #F4F7FC;
+}
+
+h1, h2, h3 {
+    color: #17365D;
+    font-weight: 700;
+}
+
+[data-testid="stSidebar"] {
+    background: #EAF1F8;
+    border-right: 1px solid #D9E3EF;
+}
+
+[data-testid="stSidebar"] h1 {
+    color: #17365D;
+    font-size: 27px;
+}
+
+[data-testid="stMetric"] {
+    background: white;
+    padding: 19px;
+    border-radius: 13px;
+    border: 1px solid #DFE7F1;
+    box-shadow: 0 3px 12px rgba(20,50,90,0.05);
+}
+
+[data-testid="stMetricLabel"] {
+    color: #64748B;
+    font-weight: 600;
+}
+
+[data-testid="stMetricValue"] {
+    color: #17365D;
+    font-weight: 700;
+}
+
+div[role="radiogroup"] {
+    gap: 7px;
+}
+
+div[role="radiogroup"] label {
+    background: #FFFFFF;
+    border: 1px solid #D7E2EF;
+    border-radius: 9px;
+    padding: 9px 12px;
+    margin-bottom: 5px;
+    transition: 0.2s;
+}
+
+div[role="radiogroup"] label:hover {
+    background: #DCEAF8;
+    border-color: #5485B8;
+}
+
+div[role="radiogroup"] label[data-checked="true"] {
+    background: #17365D;
+    color: white;
+    border-color: #17365D;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background: #E8EFF7;
+    padding: 7px;
+    border-radius: 10px;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: white;
+    border-radius: 8px;
+    padding: 9px 16px;
+    color: #17365D;
+    font-weight: 600;
+}
+
+.stTabs [aria-selected="true"] {
+    background: #17365D !important;
+    color: white !important;
+}
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #DCE5F0;
+    border-radius: 10px;
+}
+
+hr {
+    border-color: #DCE5F0;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# ==========================================
+# 3. LOAD DATA
+# ==========================================
+
+@st.cache_data
+def load_data():
+    df = pd.read_csv("Hospital_Master_Dataset.csv")
+    patients_df = pd.read_csv("Cleaned_Patients.csv")
+    return df, patients_df
+
+df, patients_df = load_data()
+
+
+# ==========================================
+# 4. PREPARE DATA
+# ==========================================
+
+df["Total_Bill"] = pd.to_numeric(df["Total_Bill"], errors="coerce")
+
+patients_df["Age"] = pd.to_numeric(
+    patients_df["Age"], errors="coerce"
+)
+
+if "Admission_Date" in df.columns:
+    df["Admission_Date"] = pd.to_datetime(
+        df["Admission_Date"], errors="coerce"
+    )
+
+if "Hospital_Stay" in df.columns:
+    df["Hospital_Stay"] = pd.to_numeric(
+        df["Hospital_Stay"], errors="coerce"
+    )
+
+
+# ==========================================
+# 5. CHART FUNCTIONS
+# ==========================================
+
+CHART_TEMPLATE = "plotly_white"
+
+def bar_chart(data, title, horizontal=False):
+
+    data = data.dropna()
+
+    if data.empty:
+        st.info("No data available.")
+        return
+
+    chart_data = data.reset_index()
+    chart_data.columns = ["Category", "Value"]
+
+    if horizontal:
+        fig = px.bar(
+            chart_data,
+            x="Value",
+            y="Category",
+            orientation="h",
+            title=title,
+            text="Value",
+            template=CHART_TEMPLATE
+        )
+    else:
+        fig = px.bar(
+            chart_data,
+            x="Category",
+            y="Value",
+            title=title,
+            text="Value",
+            template=CHART_TEMPLATE
+        )
+
+    fig.update_traces(
+        marker_color="#3B82B8",
+        textposition="outside"
+    )
+
+    fig.update_layout(
+        height=380,
+        margin=dict(l=20, r=20, t=60, b=30),
+        showlegend=False
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def pie_chart(data, title, hole=0):
+
+    data = data.dropna()
+
+    if data.empty:
+        st.info("No data available.")
+        return
+
+    chart_data = data.reset_index()
+    chart_data.columns = ["Category", "Value"]
+
+    fig = px.pie(
+        chart_data,
+        names="Category",
+        values="Value",
+        hole=hole,
+        title=title,
+        template=CHART_TEMPLATE
+    )
+
+    fig.update_traces(
+        textposition="inside",
+        textinfo="percent+label"
+    )
+
+    fig.update_layout(
+        height=400,
+        margin=dict(l=15, r=15, t=60, b=20)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def line_chart(data, title, y_title="Value"):
+
+    data = data.dropna()
+
+    if data.empty:
+        st.info("No data available.")
+        return
+
+    chart_data = data.reset_index()
+    chart_data.columns = ["Period", "Value"]
+
+    fig = px.line(
+        chart_data,
+        x="Period",
+        y="Value",
+        title=title,
+        markers=True,
+        template=CHART_TEMPLATE
+    )
+
+    fig.update_traces(
+        line=dict(color="#2563A6", width=3),
+        marker=dict(size=7)
+    )
+
+    fig.update_layout(
+        height=390,
+        yaxis_title=y_title,
+        margin=dict(l=20, r=20, t=60, b=30)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def area_chart(data, title):
+
+    data = data.dropna()
+
+    if data.empty:
+        st.info("No data available.")
+        return
+
+    chart_data = data.reset_index()
+    chart_data.columns = ["Period", "Value"]
+
+    fig = px.area(
+        chart_data,
+        x="Period",
+        y="Value",
+        title=title,
+        template=CHART_TEMPLATE
+    )
+
+    fig.update_traces(
+        line_color="#2563A6",
+        fillcolor="rgba(59,130,184,0.25)"
+    )
+
+    fig.update_layout(
+        height=390,
+        margin=dict(l=20, r=20, t=60, b=30)
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def histogram_chart(data, title, x_title):
+
+    data = pd.to_numeric(data, errors="coerce").dropna()
+
+    if data.empty:
+        st.info("No data available.")
+        return
+
+    fig = px.histogram(
+        data,
+        x=data,
+        nbins=20,
+        title=title,
+        template=CHART_TEMPLATE
+    )
+
+    fig.update_traces(
+        marker_color="#3B82B8",
+        marker_line_color="white",
+        marker_line_width=1
+    )
+
+    fig.update_layout(
+        height=380,
+        xaxis_title=x_title,
+        yaxis_title="Number of Records",
+        showlegend=False
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def scatter_chart(data, x, y, title):
+
+    plot_data = data[[x, y]].copy()
+
+    plot_data[x] = pd.to_numeric(plot_data[x], errors="coerce")
+    plot_data[y] = pd.to_numeric(plot_data[y], errors="coerce")
+    plot_data = plot_data.dropna()
+
+    if plot_data.empty:
+        st.info("No data available.")
+        return
+
+    fig = px.scatter(
+        plot_data,
+        x=x,
+        y=y,
+        title=title,
+        opacity=0.65,
+        template=CHART_TEMPLATE
+    )
+
+    fig.update_traces(marker_color="#2563A6")
+
+    fig.update_layout(height=400)
+
+    st.plotly_chart(fig, use_container_width=True)
+
+
+def metric_row(items):
+
+    cols = st.columns(len(items))
+
+    for col, (label, value) in zip(cols, items):
+        with col:
+            st.metric(label, value)
+
+
+def quick_tabs(names):
+
+    return st.tabs(names)
+
+
+def show_table(data, title):
+
+    st.subheader(title)
+
+    st.dataframe(
+        data,
+        use_container_width=True,
+        hide_index=True
+    )
+
+
+# ==========================================
+# 6. DATA PREPARATION FOR PAGES
+# ==========================================
+
+doctors = df.drop_duplicates("Doctor_ID").copy()
+diseases = df.drop_duplicates("Disease_ID").copy()
+admissions = df.drop_duplicates("Admission_ID").copy()
+billing = df.drop_duplicates("Admission_ID").copy()
+
+total_revenue = billing["Total_Bill"].sum()
+average_bill = billing["Total_Bill"].mean()
+
+
+# ==========================================
+# 7. SIDEBAR NAVIGATION
+# ==========================================
+
+st.sidebar.title("🏥 Medicare")
+st.sidebar.caption("Hospital Management System")
+st.sidebar.divider()
+
+menu = st.sidebar.radio(
+    "MAIN MENU",
+    [
+        "🏠  Home",
+        "🩺  Patients",
+        "👨‍⚕️  Doctors",
+        "🦠  Diseases",
+        "🏥  Admissions",
+        "💳  Billing",
+        "📊  Analytics"
+    ],
+    key="main_menu"
+)
+
+st.sidebar.divider()
+st.sidebar.caption("Hospital Data Analytics")
+st.sidebar.caption("Python • MySQL • Streamlit")
+
+
+# ==========================================
+# 8. HOME PAGE
+# ==========================================
+
+if menu == "🏠  Home":
+
+    st.title("🏥 Medicare Dashboard")
+    st.write("Hospital Performance Overview")
+    st.divider()
+
+    metric_row([
+        ("👥 Total Patients", f"{patients_df['Patient_ID'].nunique():,}"),
+        ("👨‍⚕️ Total Doctors", f"{doctors['Doctor_ID'].nunique():,}"),
+        ("🏥 Total Admissions", f"{len(admissions):,}"),
+        ("🦠 Total Diseases", f"{diseases['Disease_ID'].nunique():,}")
+    ])
+
+    st.write("")
+
+    metric_row([
+        ("💰 Total Revenue", f"₹{total_revenue:,.2f}"),
+        ("🧾 Average Bill", f"₹{average_bill:,.2f}")
+    ])
+
+    st.divider()
+
+    tab1, tab2, tab3, tab4 = quick_tabs([
+        "Overview",
+        "Patients",
+        "Revenue",
+        "Admissions"
+    ])
+
+    with tab1:
+
+        st.subheader("Hospital Overview")
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                df["Admission_Status"].value_counts(),
+                "Admission Status",
+                hole=0.45
+            )
+
+        with c2:
+            pie_chart(
+                df["Payment_Mode"].value_counts(),
+                "Payment Mode Distribution"
+            )
+
+    with tab2:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                patients_df["Gender"].value_counts(),
+                "Gender Distribution",
+                hole=0.45
+            )
+
+        with c2:
+            histogram_chart(
+                patients_df["Age"],
+                "Patient Age Distribution",
+                "Age"
+            )
+
+    with tab3:
+
+        st.metric("Total Revenue", f"₹{total_revenue:,.2f}")
+
+        revenue_mode = billing.groupby("Payment_Mode")["Total_Bill"].sum()
+
+        bar_chart(
+            revenue_mode,
+            "Revenue by Payment Mode"
+        )
+
+    with tab4:
+
+        monthly = (
+            admissions.dropna(subset=["Admission_Date"])
+            .assign(Month=lambda x: x["Admission_Date"].dt.to_period("M").astype(str))
+            .groupby("Month")["Admission_ID"]
+            .nunique()
+        )
+
+        line_chart(monthly, "Monthly Admissions Trend")
+
+
+# ==========================================
+# 9. PATIENTS PAGE
+# ==========================================
+
+elif menu == "🩺  Patients":
+
+    st.title("🩺 Patient Directory")
+    st.caption("Patient Records & Demographic Analysis")
+    st.divider()
+
+    tab1, tab2, tab3, tab4, tab5 = quick_tabs([
+        "Overview",
+        "Gender",
+        "Age",
+        "Blood Group",
+        "Records"
+    ])
+
+    with tab1:
+
+        metric_row([
+            ("Total Patients", f"{patients_df['Patient_ID'].nunique():,}"),
+            ("Average Age", f"{patients_df['Age'].mean():.1f} years"),
+            ("Total Cities", f"{patients_df['City'].nunique():,}")
+        ])
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                patients_df["Gender"].value_counts(),
+                "Gender Distribution",
+                hole=0.45
+            )
+
+        with c2:
+            bar_chart(
+                patients_df["City"].value_counts().head(10),
+                "Top 10 Cities",
+                horizontal=True
+            )
+
+    with tab2:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                patients_df["Gender"].value_counts(),
+                "Patient Gender Distribution"
+            )
+
+        with c2:
+            bar_chart(
+                patients_df["Gender"].value_counts(),
+                "Gender-wise Patient Count"
+            )
+
+    with tab3:
+
+        histogram_chart(
+            patients_df["Age"],
+            "Patient Age Distribution",
+            "Age"
+        )
+
+        age_groups = pd.cut(
+            patients_df["Age"],
+            bins=[0, 18, 30, 45, 60, 100],
+            labels=["0-18", "19-30", "31-45", "46-60", "60+"]
+        )
+
+        pie_chart(
+            age_groups.value_counts().sort_index(),
+            "Age Group Distribution",
+            hole=0.4
+        )
+
+    with tab4:
+
+        pie_chart(
+            patients_df["Blood_Group"].value_counts(),
+            "Blood Group Distribution",
+            hole=0.45
+        )
+
+        bar_chart(
+            patients_df["Blood_Group"].value_counts(),
+            "Blood Group Count"
+        )
+
+    with tab5:
+
+        search = st.text_input("Search Patient Name or ID")
+
+        patient_view = patients_df.copy()
+
+        if search:
+            patient_view = patient_view[
+                patient_view["Patient_Name"].astype(str).str.contains(
+                    search, case=False, na=False
+                )
+                |
+                patient_view["Patient_ID"].astype(str).str.contains(
+                    search, case=False, na=False
+                )
+            ]
+
+        st.metric("Displayed Patients", len(patient_view))
+
+        show_table(patient_view, "Patient Records")
+
+
+# ==========================================
+# 10. DOCTORS PAGE
+# ==========================================
+
+elif menu == "👨‍⚕️  Doctors":
+
+    st.title("👨‍⚕️ Doctors Management")
+    st.caption("Doctor Details & Department Analysis")
+    st.divider()
+
+    tab1, tab2, tab3, tab4 = quick_tabs([
+        "Overview",
+        "Departments",
+        "Experience",
+        "Records"
+    ])
+
+    with tab1:
+
+        metric_row([
+            ("Total Doctors", f"{len(doctors):,}"),
+            ("Departments", f"{doctors['Department'].nunique():,}"),
+            ("Average Experience", f"{doctors['Experience'].mean():.1f} years")
+        ])
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                doctors["Department"].value_counts(),
+                "Department Distribution",
+                hole=0.45
+            )
+
+        with c2:
+            bar_chart(
+                doctors["Department"].value_counts(),
+                "Doctors by Department",
+                horizontal=True
+            )
+
+    with tab2:
+
+        pie_chart(
+            doctors["Department"].value_counts(),
+            "Department Share"
+        )
+
+        bar_chart(
+            doctors["Department"].value_counts(),
+            "Department-wise Doctors"
+        )
+
+    with tab3:
+
+        histogram_chart(
+            doctors["Experience"],
+            "Doctor Experience Distribution",
+            "Years of Experience"
+        )
+
+        scatter_chart(
+            doctors,
+            "Experience",
+            "Consultation_Fee",
+            "Experience vs Consultation Fee"
+        )
+
+    with tab4:
+
+        doctor_columns = [
+            "Doctor_ID", "Doctor_Name", "Department",
+            "Qualification", "Experience", "Consultation_Fee",
+            "Joining_Date", "Shift", "Room_Number", "Status"
+        ]
+
+        available = [c for c in doctor_columns if c in doctors.columns]
+
+        show_table(doctors[available], "Doctor Records")
+
+
+# ==========================================
+# 11. DISEASES PAGE
+# ==========================================
+
+elif menu == "🦠  Diseases":
+
+    st.title("🦠 Diseases Analysis")
+    st.caption("Disease Categories, Severity & Risk")
+    st.divider()
+
+    tab1, tab2, tab3, tab4 = quick_tabs([
+        "Overview",
+        "Categories",
+        "Risk & Severity",
+        "Records"
+    ])
+
+    with tab1:
+
+        metric_row([
+            ("Total Diseases", f"{len(diseases):,}"),
+            ("Categories", f"{diseases['Category'].nunique():,}"),
+            ("Risk Levels", f"{diseases['Risk_Level'].nunique():,}")
+        ])
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                diseases["Category"].value_counts(),
+                "Disease Categories",
+                hole=0.4
+            )
+
+        with c2:
+            bar_chart(
+                diseases["Severity_Level"].value_counts(),
+                "Severity Level"
+            )
+
+    with tab2:
+
+        pie_chart(
+            diseases["Category"].value_counts(),
+            "Disease Category Distribution"
+        )
+
+        bar_chart(
+            diseases["Category"].value_counts(),
+            "Disease Count by Category",
+            horizontal=True
+        )
+
+    with tab3:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                diseases["Risk_Level"].value_counts(),
+                "Disease Risk Level",
+                hole=0.4
+            )
+
+        with c2:
+            pie_chart(
+                diseases["Severity_Level"].value_counts(),
+                "Disease Severity"
+            )
+
+        histogram_chart(
+            diseases["Recovery_Days"],
+            "Recovery Days Distribution",
+            "Recovery Days"
+        )
+
+    with tab4:
+
+        disease_columns = [
+            "Disease_ID", "Disease_Name", "Category",
+            "Severity_Level", "Symptoms", "Treatment_Type",
+            "Disease_type", "Recovery_Days", "Risk_Level"
+        ]
+
+        available = [c for c in disease_columns if c in diseases.columns]
+
+        show_table(diseases[available], "Disease Records")
+
+
+# ==========================================
+# 12. ADMISSIONS PAGE
+# ==========================================
+
+elif menu == "🏥  Admissions":
+
+    st.title("🏥 Hospital Admissions")
+    st.caption("Admission Records & Hospital Stay Analysis")
+    st.divider()
+
+    tab1, tab2, tab3, tab4, tab5 = quick_tabs([
+        "Overview",
+        "Status",
+        "Monthly Trend",
+        "Ward Analysis",
+        "Records"
+    ])
+
+    with tab1:
+
+        active = admissions["Admission_Status"].astype(str).str.lower().str.contains(
+            "admitted|active", na=False
+        ).sum()
+
+        metric_row([
+            ("Total Admissions", f"{len(admissions):,}"),
+            ("Currently Admitted", f"{active:,}"),
+            ("Average Stay", f"{admissions['Hospital_Stay'].mean():.1f} days")
+        ])
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                admissions["Admission_Status"].value_counts(),
+                "Admission Status",
+                hole=0.45
+            )
+
+        with c2:
+            pie_chart(
+                admissions["Ward_Type"].value_counts(),
+                "Ward Distribution"
+            )
+
+    with tab2:
+
+        pie_chart(
+            admissions["Admission_Status"].value_counts(),
+            "Admission Status Distribution",
+            hole=0.4
+        )
+
+        bar_chart(
+            admissions["Admission_Status"].value_counts(),
+            "Admission Status Count"
+        )
+
+    with tab3:
+
+        monthly = (
+            admissions.dropna(subset=["Admission_Date"])
+            .assign(Month=lambda x: x["Admission_Date"].dt.to_period("M").astype(str))
+            .groupby("Month")["Admission_ID"]
+            .nunique()
+        )
+
+        line_chart(monthly, "Monthly Admissions Trend")
+
+        area_chart(monthly, "Monthly Admissions Area Chart")
+
+    with tab4:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                admissions["Ward_Type"].value_counts(),
+                "Ward Distribution"
+            )
+
+        with c2:
+            bar_chart(
+                admissions["Ward_Type"].value_counts(),
+                "Admissions by Ward",
+                horizontal=True
+            )
+
+        histogram_chart(
+            admissions["Hospital_Stay"],
+            "Hospital Stay Distribution",
+            "Days"
+        )
+
+    with tab5:
+
+        show_table(admissions, "Admission Records")
+
+
+# ==========================================
+# 13. BILLING PAGE
+# ==========================================
+
+elif menu == "💳  Billing":
+
+    st.title("💳 Hospital Billing")
+    st.caption("Revenue, Payment & Cost Analysis")
+    st.divider()
+
+    tab1, tab2, tab3, tab4, tab5 = quick_tabs([
+        "Overview",
+        "Revenue",
+        "Payment Mode",
+        "Payment Status",
+        "Records"
+    ])
+
+    with tab1:
+
+        metric_row([
+            ("Total Revenue", f"₹{total_revenue:,.2f}"),
+            ("Average Bill", f"₹{average_bill:,.2f}"),
+            ("Total Bills", f"{len(billing):,}")
+        ])
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                billing["Payment_Mode"].value_counts(),
+                "Payment Mode",
+                hole=0.45
+            )
+
+        with c2:
+            pie_chart(
+                billing["Payment_Status"].value_counts(),
+                "Payment Status",
+                hole=0.45
+            )
+
+    with tab2:
+
+        revenue_mode = billing.groupby("Payment_Mode")["Total_Bill"].sum()
+
+        bar_chart(
+            revenue_mode,
+            "Revenue by Payment Mode"
+        )
+
+        pie_chart(
+            revenue_mode,
+            "Revenue Share by Payment Mode",
+            hole=0.45
+        )
+
+    with tab3:
+
+        pie_chart(
+            billing["Payment_Mode"].value_counts(),
+            "Payment Mode Distribution"
+        )
+
+        bar_chart(
+            billing["Payment_Mode"].value_counts(),
+            "Payment Mode Count",
+            horizontal=True
+        )
+
+    with tab4:
+
+        pie_chart(
+            billing["Payment_Status"].value_counts(),
+            "Payment Status Distribution",
+            hole=0.45
+        )
+
+        bar_chart(
+            billing["Payment_Status"].value_counts(),
+            "Payment Status Count"
+        )
+
+    with tab5:
+
+        show_table(billing, "Billing Records")
+
+
+# ==========================================
+# 14. ANALYTICS PAGE
+# ==========================================
+
+elif menu == "📊  Analytics":
+
+    st.title("📊 Hospital Analytics")
+    st.caption("Business Intelligence & Performance Insights")
+    st.divider()
+
+    tab1, tab2, tab3, tab4, tab5 = quick_tabs([
+        "Revenue",
+        "Payments",
+        "Patients",
+        "Admissions",
+        "Filters"
+    ])
+
+    with tab1:
+
+        metric_row([
+            ("Total Revenue", f"₹{total_revenue:,.2f}"),
+            ("Average Bill", f"₹{average_bill:,.2f}")
+        ])
+
+        revenue_mode = billing.groupby("Payment_Mode")["Total_Bill"].sum()
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            bar_chart(
+                revenue_mode,
+                "Revenue by Payment Mode"
+            )
+
+        with c2:
+            pie_chart(
+                revenue_mode,
+                "Revenue Share",
+                hole=0.45
+            )
+
+        scatter_chart(
+            billing,
+            "Admission_ID",
+            "Total_Bill",
+            "Admission ID vs Total Bill"
+        )
+
+    with tab2:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                df["Payment_Status"].value_counts(),
+                "Payment Status"
+            )
+
+        with c2:
+            pie_chart(
+                df["Payment_Mode"].value_counts(),
+                "Payment Mode",
+                hole=0.45
+            )
+
+    with tab3:
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                patients_df["Gender"].value_counts(),
+                "Gender Distribution"
+            )
+
+        with c2:
+            histogram_chart(
+                patients_df["Age"],
+                "Patient Age Distribution",
+                "Age"
+            )
+
+        bar_chart(
+            patients_df["City"].value_counts().head(15),
+            "Top 15 Cities",
+            horizontal=True
+        )
+
+    with tab4:
+
+        status = admissions["Admission_Status"].value_counts()
+
+        c1, c2 = st.columns(2)
+
+        with c1:
+            pie_chart(
+                status,
+                "Admission Status"
+            )
+
+        with c2:
+            pie_chart(
+                admissions["Ward_Type"].value_counts(),
+                "Ward Distribution",
+                hole=0.4
+            )
+
+        monthly = (
+            admissions.dropna(subset=["Admission_Date"])
+            .assign(Month=lambda x: x["Admission_Date"].dt.to_period("M").astype(str))
+            .groupby("Month")["Admission_ID"]
+            .nunique()
+        )
+
+        line_chart(monthly, "Monthly Admissions")
+
+        monthly_revenue = (
+            billing.assign(
+                Month=pd.to_datetime(
+                    billing["Admission_ID"].map(
+                        df.drop_duplicates("Admission_ID")
+                        .set_index("Admission_ID")["Admission_Date"]
+                    ),
+                    errors="coerce"
+                ).dt.to_period("M").astype(str)
+            )
+            .groupby("Month")["Total_Bill"]
+            .sum()
+        )
+
+        monthly_revenue = monthly_revenue[
+            monthly_revenue.index != "NaT"
+        ]
+
+        area_chart(monthly_revenue, "Monthly Revenue Trend")
+
+    with tab5:
+
+        st.subheader("Patient Data Filters")
+
+        gender_options = ["All"] + sorted(
+            patients_df["Gender"].dropna().unique().tolist()
+        )
+
+        selected_gender = st.selectbox(
+            "Select Gender",
+            gender_options
+        )
+
+        min_age = int(patients_df["Age"].min())
+        max_age = int(patients_df["Age"].max())
+
+        age_range = st.slider(
+            "Select Age Range",
+            min_age,
+            max_age,
+            (min_age, max_age)
+        )
+
+        patient_data = patients_df.copy()
+
+        if selected_gender != "All":
+            patient_data = patient_data[
+                patient_data["Gender"] == selected_gender
+            ]
+
+        patient_data = patient_data[
+            patient_data["Age"].between(
+                age_range[0], age_range[1]
+            )
+        ]
+
+        st.metric(
+            "Filtered Patients",
+            f"{patient_data['Patient_ID'].nunique():,}"
+        )
+
+        show_table(
+            patient_data[
+                ["Patient_ID", "Patient_Name", "Gender", "Age"]
+            ],
+            "Filtered Patient Records"
+        )
+
+        st.divider()
+
+        st.subheader("Billing Filters")
+
+        mode_options = ["All"] + sorted(
+            df["Payment_Mode"].dropna().unique().tolist()
+        )
+
+        status_options = ["All"] + sorted(
+            df["Payment_Status"].dropna().unique().tolist()
+        )
+
+        selected_mode = st.selectbox(
+            "Payment Mode",
+            mode_options
+        )
+
+        selected_status = st.selectbox(
+            "Payment Status",
+            status_options
+        )
+
+        billing_data = billing.copy()
+
+        if selected_mode != "All":
+            billing_data = billing_data[
+                billing_data["Payment_Mode"] == selected_mode
+            ]
+
+        if selected_status != "All":
+            billing_data = billing_data[
+                billing_data["Payment_Status"] == selected_status
+            ]
+
+        metric_row([
+            ("Filtered Bills", f"{len(billing_data):,}"),
+            ("Filtered Revenue", f"₹{billing_data['Total_Bill'].sum():,.2f}")
+        ])
+
+        show_table(
+            billing_data[
+                ["Admission_ID", "Total_Bill", "Payment_Mode", "Payment_Status"]
+            ],
+            "Filtered Billing Records"
+        )
+
+
+# ==========================================
+# 15. FOOTER
+# ==========================================
+
+st.divider()
+
+st.markdown(
+    "<center style='color:#718096;'>"
+    "Medicare Hospital Analytics Dashboard | Built with Python & Streamlit"
+    "</center>",
+    unsafe_allow_html=True
+)
