@@ -216,6 +216,7 @@ if "Hospital_Stay" in df.columns:
 
 CHART_TEMPLATE = "plotly_white"
 
+
 def bar_chart(data, title, horizontal=False):
 
     data = data.dropna()
@@ -235,7 +236,9 @@ def bar_chart(data, title, horizontal=False):
             orientation="h",
             title=title,
             text="Value",
-            template=CHART_TEMPLATE
+            template="plotly_white",
+            color="Value",
+            color_continuous_scale=["#BFDFFF", "#3B82B8", "#17365D"]
         )
     else:
         fig = px.bar(
@@ -244,18 +247,36 @@ def bar_chart(data, title, horizontal=False):
             y="Value",
             title=title,
             text="Value",
-            template=CHART_TEMPLATE
+            template="plotly_white",
+            color="Value",
+            color_continuous_scale=["#BFDFFF", "#3B82B8", "#17365D"]
         )
 
     fig.update_traces(
-        marker_color="#3B82B8",
-        textposition="outside"
+        textposition="outside",
+        textfont=dict(size=12, color="#17365D"),
+        marker_line_width=0,
+        hovertemplate="<b>%{x}</b><br>Value: %{y}<extra></extra>"
     )
 
     fig.update_layout(
-        height=380,
-        margin=dict(l=20, r=20, t=60, b=30),
-        showlegend=False
+        height=400,
+        margin=dict(l=25, r=25, t=65, b=40),
+        showlegend=False,
+        title=dict(
+            font=dict(size=19, color="#17365D"),
+            x=0.02
+        ),
+        paper_bgcolor="white",
+        plot_bgcolor="white",
+        font=dict(
+            family="Arial",
+            color="#334155",
+            size=12
+        ),
+        coloraxis_showscale=False,
+        xaxis=dict(showgrid=False, zeroline=False),
+        yaxis=dict(showgrid=True, gridcolor="#EAF0F7", zeroline=False)
     )
 
     st.plotly_chart(fig, use_container_width=True)
