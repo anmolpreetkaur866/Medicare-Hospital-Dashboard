@@ -491,9 +491,27 @@ st.sidebar.caption("Python • MySQL • Streamlit")
 
 if menu == "🏠  Home":
 
-    st.title("🏥 Medicare Dashboard")
-    st.write("Hospital Performance Overview")
-    st.divider()
+        st.markdown("""
+    <div style="
+        background: linear-gradient(120deg, #102B4E 0%, #1F5685 60%, #3B82B8 100%);
+        padding: 28px 32px;
+        border-radius: 18px;
+        margin-bottom: 22px;
+        box-shadow: 0 8px 24px rgba(16,43,78,0.16);
+    ">
+        <div style="color:#BFDFFF; font-size:13px; font-weight:700;
+                    letter-spacing:1.4px;">
+            MEDICARE • HEALTHCARE INTELLIGENCE
+        </div>
+        <div style="color:#FFFFFF; font-size:30px; font-weight:800;
+                    margin-top:8px;">
+            Hospital Performance Overview
+        </div>
+        <div style="color:#E5F1FF; font-size:15px; margin-top:7px;">
+            Monitor patients, admissions, departments and hospital revenue in one place.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
     metric_row([
         ("👥 Total Patients", f"{patients_df['Patient_ID'].nunique():,}"),
