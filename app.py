@@ -420,13 +420,20 @@ def scatter_chart(data, x, y, title):
     st.plotly_chart(fig, use_container_width=True)
 
 
+
 def metric_row(items):
 
-    cols = st.columns(len(items))
+    cols = st.columns(len(items), gap="medium")
 
     for col, (label, value) in zip(cols, items):
+
         with col:
-            st.metric(label, value)
+            with st.container(border=True):
+                st.metric(
+                    label=label,
+                    value=value,
+                    border=False
+                )
 
 
 def quick_tabs(names):
