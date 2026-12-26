@@ -21,31 +21,79 @@ st.set_page_config(
 st.markdown("""
 <style>
 
+/* ==========================================
+   MEDICARE - PREMIUM DASHBOARD THEME
+========================================== */
+
 .stApp {
-    background: #F4F7FC;
+    background: #F3F6FB;
+    color: #243B53;
+    font-family: "Segoe UI", sans-serif;
 }
 
+/* Main headings */
 h1, h2, h3 {
     color: #17365D;
     font-weight: 700;
+    letter-spacing: -0.4px;
 }
 
+/* Sidebar */
 [data-testid="stSidebar"] {
-    background: #EAF1F8;
-    border-right: 1px solid #D9E3EF;
+    background: #102B4E;
+    border-right: 1px solid #25466D;
+}
+
+[data-testid="stSidebar"] * {
+    color: #FFFFFF;
 }
 
 [data-testid="stSidebar"] h1 {
-    color: #17365D;
-    font-size: 27px;
+    font-size: 29px;
+    font-weight: 800;
 }
 
+[data-testid="stSidebar"] hr {
+    border-color: #355477;
+}
+
+/* Sidebar navigation */
+div[role="radiogroup"] {
+    gap: 9px;
+}
+
+div[role="radiogroup"] label {
+    background: #1B3B60;
+    border: 1px solid #355477;
+    border-radius: 11px;
+    padding: 11px 13px;
+    transition: all 0.2s ease;
+}
+
+div[role="radiogroup"] label:hover {
+    background: #2B527B;
+    border-color: #60A5FA;
+}
+
+div[role="radiogroup"] label[data-checked="true"] {
+    background: #3B82B8;
+    border-color: #60A5FA;
+    color: white;
+}
+
+/* KPI Cards */
 [data-testid="stMetric"] {
-    background: white;
-    padding: 19px;
-    border-radius: 13px;
-    border: 1px solid #DFE7F1;
-    box-shadow: 0 3px 12px rgba(20,50,90,0.05);
+    background: #FFFFFF;
+    padding: 22px;
+    border-radius: 15px;
+    border: 1px solid #E0E8F2;
+    box-shadow: 0 4px 14px rgba(23, 54, 93, 0.07);
+    transition: all 0.2s ease;
+}
+
+[data-testid="stMetric"]:hover {
+    border-color: #60A5FA;
+    box-shadow: 0 7px 20px rgba(23, 54, 93, 0.12);
 }
 
 [data-testid="stMetricLabel"] {
@@ -55,60 +103,73 @@ h1, h2, h3 {
 
 [data-testid="stMetricValue"] {
     color: #17365D;
-    font-weight: 700;
+    font-weight: 800;
 }
 
-div[role="radiogroup"] {
-    gap: 7px;
-}
-
-div[role="radiogroup"] label {
-    background: #FFFFFF;
-    border: 1px solid #D7E2EF;
-    border-radius: 9px;
-    padding: 9px 12px;
-    margin-bottom: 5px;
-    transition: 0.2s;
-}
-
-div[role="radiogroup"] label:hover {
-    background: #DCEAF8;
-    border-color: #5485B8;
-}
-
-div[role="radiogroup"] label[data-checked="true"] {
-    background: #17365D;
-    color: white;
-    border-color: #17365D;
-}
-
+/* Tabs */
 .stTabs [data-baseweb="tab-list"] {
-    gap: 8px;
-    background: #E8EFF7;
+    gap: 9px;
+    background: #E7EDF6;
     padding: 7px;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 
 .stTabs [data-baseweb="tab"] {
-    background: white;
-    border-radius: 8px;
-    padding: 9px 16px;
+    background: #FFFFFF;
+    border-radius: 9px;
+    padding: 10px 17px;
     color: #17365D;
     font-weight: 600;
 }
 
 .stTabs [aria-selected="true"] {
     background: #17365D !important;
-    color: white !important;
+    color: #FFFFFF !important;
 }
 
+/* Charts */
+[data-testid="stPlotlyChart"] {
+    background: #FFFFFF;
+    border-radius: 15px;
+    padding: 10px;
+    border: 1px solid #E0E8F2;
+    box-shadow: 0 3px 12px rgba(23, 54, 93, 0.05);
+}
+
+/* Tables */
 [data-testid="stDataFrame"] {
     border: 1px solid #DCE5F0;
-    border-radius: 10px;
+    border-radius: 12px;
 }
 
+/* Input fields */
+.stTextInput input,
+.stSelectbox div[data-baseweb="select"] {
+    border-radius: 9px;
+}
+
+/* Dividers */
 hr {
     border-color: #DCE5F0;
+}
+
+/* Buttons */
+.stButton button {
+    background: #17365D;
+    color: white;
+    border-radius: 9px;
+    border: none;
+    font-weight: 600;
+}
+
+.stButton button:hover {
+    background: #2563A6;
+    color: white;
+}
+
+/* Footer */
+footer {
+    visibility: hidden;
 }
 
 </style>
